@@ -24,9 +24,34 @@ footer{text-align:center;color:#69806a;font-size:.84rem;margin:28px 0 0;line-hei
 @media(min-width:560px){main{padding-left:28px;padding-right:28px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.back{padding:16px}.back .question{font-size:1rem}}
 @media(min-width:850px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.back .question{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  .toast {
+  position: fixed;
+  bottom: 75px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #284b39;
+  color: #fffefa;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .3s, transform .3s, visibility .3s;
+  z-index: 20;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
 </style>
 </head>
 <body>
+  <div id="toast" class="toast"></div>
 <div class="ornament top" aria-hidden="true"></div><div class="ornament bottom" aria-hidden="true"></div>
 <main>
 <header>
@@ -61,11 +86,23 @@ const items=[
 ];
 const KEY='advent31-progress-v1';let completed={};try{completed=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){completed={}}
 const cards=document.getElementById('cards');
+  let toastTimer;
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2500);
+}
 function getAdventDay(){const now=new Date();if(now.getMonth()!==11)return 0;return now.getDate()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(completed))}catch(e){}}
 function render(){cards.innerHTML='';const adventDay=getAdventDay();items.forEach((item,i)=>{const n=i+1,done=!!completed[n],available=n<=adventDay;const card=document.createElement('article');card.className='card'+(done?' done':'')+(available?'':' locked');card.dataset.day=n;
 card.innerHTML=`<div class="card-inner"><div class="face front" role="button" tabindex="${available?0:-1}" aria-label="${available?'Открыть':'Закрыто до'} ${n} декабря"><div class="date">${n}<small>декабря</small></div></div><div class="face back"><div class="question"></div><div class="actions">${done?'':`<button class="btn complete" type="button" ${available?'':'disabled'}>Выполнено</button>`}</div></div></div>`;
-card.querySelector('.question').textContent=item.text;const front=card.querySelector('.front');function flip(){if(!available){alert(`Это окошко откроется ${n} декабря ✨`);return}card.classList.toggle('open')};front.addEventListener('click',flip);front.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});const back=card.querySelector('.back');back.addEventListener('click',e=>{if(!e.target.closest('button')){if(available)card.classList.toggle('open')}});const completeButton=card.querySelector('.complete');if(completeButton)completeButton.addEventListener('click',e=>{e.stopPropagation();if(!available)return;completed[n]=true;save();render()});cards.append(card)});updateProgress()}
+card.querySelector('.question').textContent=item.text;const front=card.querySelector('.front');function flip(){if(!available){showToast(`Это окошко откроется ${n} декабря ✨`);return}card.classList.toggle('open')};front.addEventListener('click',flip);front.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}});const back=card.querySelector('.back');back.addEventListener('click',e=>{if(!e.target.closest('button')){if(available)card.classList.toggle('open')}});const completeButton=card.querySelector('.complete');if(completeButton)completeButton.addEventListener('click',e=>{e.stopPropagation();if(!available)return;completed[n]=true;save();render()});cards.append(card)});updateProgress()}
 function updateProgress(){const day=getAdventDay();const count=Object.entries(completed).filter(([n,v])=>v&&Number(n)<=day).length;document.getElementById('progressText').textContent=`${count} из 31`;document.getElementById('progressFill').style.width=(count/31*100)+'%'}
 document.getElementById('revealToday').addEventListener('click',()=>{const day=getAdventDay();if(day===0){alert('Адвент откроется 1 декабря ✨');return}const card=document.querySelector(`[data-day="${day}"]`);if(card){card.classList.add('open');card.scrollIntoView({behavior:'smooth',block:'center'})}});
 document.getElementById('reset').addEventListener('click',()=>{if(confirm('Сбросить все отметки о выполнении?')){completed={};localStorage.removeItem(KEY);render()}});render();
